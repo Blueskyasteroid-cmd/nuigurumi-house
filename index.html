@@ -499,7 +499,8 @@
       "おうち": "Home", "なかよし ": "Friendship ",
       " みんなのなかよし ": " Total friendship ",
       "おはよう": "Good morning", "おやすみ": "Good night",
-      "やめる": "Cancel", "とじる": "Close", "ダウンロード": "Download",
+      "やめる": "Cancel", "とじる": "Close", "ダウンロード": "Download", "保存する": "Save photo",
+      "スマホでは「保存する」ボタンから共有メニューを開いて「画像を保存」が選べるよ。画像の長押しでも保存できるよ。": "On a phone, tap Save photo and choose \u201cSave Image\u201d from the share menu. You can also long-press the image to save it.",
       "スペシャル": "Special", "おむかえする": "Welcome",
       "おへやで あそぶ": "Play in the room",
       "まだ おむかえしていないよ": "Not welcomed yet",
@@ -1183,7 +1184,7 @@
       var g = $("albumGrid");
       g.innerHTML = state.album.map(function (a, i) {
         return '<figure><img src="' + a.img + '" alt="' + L("ぬいぐるみたちの写真") + '" />' +
-          "<figcaption><span>" + a.date + '</span><span><a href="' + a.img + '" download="nuigurumi-photo-' + (i + 1) + '.png">' + L("保存") + '</a>' +
+          "<figcaption><span>" + a.date + '</span><span><a href="#" data-save="' + i + '">' + L("保存") + '</a>' +
           ' <a href="#" data-del="' + i + '" style="color:var(--tan)">' + L("削除") + '</a></span></figcaption></figure>';
       }).join("");
       $("albumEmpty").style.display = state.album.length ? "none" : "";
@@ -1194,9 +1195,33 @@
           toast(L("写真を削除したよ"));
         });
       });
+      g.querySelectorAll("[data-save]").forEach(function (b) {
+        b.addEventListener("click", function (e) {
+          e.preventDefault();
+          var item = state.album[Number(b.dataset.save)];
+          if (item) saveImageFile(item.img, "nuigurumi-photo-" + (Number(b.dataset.save) + 1) + ".jpg");
+        });
+      });
     }
 
     /* ================= photo ================= */
+    function saveImageFile(dataUrl, filename) {
+      try {
+        var parts = dataUrl.split(",");
+        var mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/png";
+        var bin = atob(parts[1]);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        var file = new File([new Blob([arr], { type: mime })], filename, { type: mime });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file] }).catch(function () {});
+          return;
+        }
+      } catch (e) {}
+      var a = document.createElement("a");
+      a.href = dataUrl; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
     function loadImg(src) {
       return new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = rej; i.src = src; });
     }
@@ -1272,9 +1297,11 @@
       save(); renderAlbum();
       openModal('<h3>' + L("写真が撮れたよ") + '</h3><p>' + L("アルバムに保存したよ。ダウンロードもできるよ。") + '</p>' +
         '<img src="' + url + '" alt="撮れた写真" style="width:100%;border-radius:16px;border:2px solid var(--line)" />' +
+        '<p style="font-size:.82rem;margin-top:10px">' + L("スマホでは「保存する」ボタンから共有メニューを開いて「画像を保存」が選べるよ。画像の長押しでも保存できるよ。") + '</p>' +
         '<div class="row" style="margin-top:14px"><button class="pill-btn ghost" id="mCancel">' + L("とじる") + '</button>' +
-        '<a class="pill-btn" style="text-decoration:none;text-align:center" href="' + url + '" download="nuigurumi-photo.png">' + L("ダウンロード") + '</a></div>');
+        '<button class="pill-btn" id="mSave">' + L("保存する") + '</button></div>');
       $("mCancel").addEventListener("click", closeModal);
+      $("mSave").addEventListener("click", function () { saveImageFile(url, "nuigurumi-photo.png"); });
       toast(L("写真をアルバムに保存したよ"));
     });
 
