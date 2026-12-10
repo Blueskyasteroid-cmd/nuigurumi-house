@@ -316,6 +316,12 @@
       .pick .swatch { width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--line); }
       .modal .row { display: flex; gap: 10px; }
       .modal .row > * { flex: 1; }
+      #craneBox { position: relative; height: 330px; border: 3px solid var(--line); border-radius: 18px; background: linear-gradient(180deg, #FFF9F4, #FDECEF); overflow: hidden; cursor: pointer; }
+      #craneRail { position: absolute; top: 0; left: 0; right: 0; height: 10px; background: repeating-linear-gradient(90deg, var(--line) 0 14px, #fff 14px 28px); opacity: .7; }
+      #craneUnit { position: absolute; top: 6px; left: 50%; width: 86px; margin-left: -43px; text-align: center; transition: left .3s ease, top .85s ease; z-index: 3; pointer-events: none; }
+      #cranePrize { width: 54px; margin: -2px auto 0; }
+      .craneTarget { position: absolute; width: 64px; transform: translateX(-50%); }
+      #craneMsg { position: absolute; left: 10px; top: 16px; background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: .85rem; z-index: 4; max-width: 82%; }
       .toast {
         position: fixed; left: 50%; bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         transform: translateX(-50%) translateY(20px); z-index: 120;
@@ -439,6 +445,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.6"/><path d="M8.5 6 10 3.5h4L15.5 6"/></svg>
             <span data-i18n="tool_photo">写真をとる</span>
           </button>
+          <button class="tool-btn" id="craneBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 4h18"/><path d="M12 4v4"/><path d="M12 8l-4.5 5M12 8v6M12 8l4.5 5"/><circle cx="12" cy="17.5" r="2.6"/></svg>
+            <span data-i18n="tool_crane">UFOキャッチャー</span>
+          </button>
         </div>
       </section>
 
@@ -500,6 +510,15 @@
       " みんなのなかよし ": " Total friendship ",
       "おはよう": "Good morning", "おやすみ": "Good night",
       "やめる": "Cancel", "とじる": "Close", "ダウンロード": "Download", "保存する": "Save photo",
+      "Xでシェア": "Share on X", "アルバムに保存したよ。": "Saved to your album.",
+      "「{n}」と記念写真を撮ったよ！": "I took a photo with {n} at Plushie Home!",
+      "ぬいぐるみのおうちで記念写真を撮ったよ！": "I took a photo at Plushie Home!",
+      "UFOキャッチャー": "UFO Catcher", "つかむ！": "Grab!",
+      "クレーンを動かして、ぬいぐるみをねらって「つかむ！」を押してね。つかめた子はおうちに来てくれるよ。もういる子がつかめたら、その子のなかよしがアップするよ。何回でもあそべるよ。": "Move the crane, aim at a plushie, and press Grab! A plushie you catch will come to your home. If you catch one you already have, its friendship goes up. Play as many times as you like.",
+      "クレーンを動かしてねらってね": "Move the crane and take aim",
+      "おしい！ もういっかいねらってみよう": "So close! Let's aim once more",
+      "やったー！ {n} がおうちに来てくれたよ！": "Yay! {n} came to your home!",
+      "やったー！ {n} のなかよしがアップしたよ！": "Yay! {n}'s friendship went up!",
       "スマホでは「保存する」ボタンから共有メニューを開いて「画像を保存」が選べるよ。画像の長押しでも保存できるよ。": "On a phone, tap Save photo and choose \u201cSave Image\u201d from the share menu. You can also long-press the image to save it.",
       "スペシャル": "Special", "おむかえする": "Welcome",
       "おへやで あそぶ": "Play in the room",
@@ -616,7 +635,7 @@
       goto_adopt: "Go welcome",
       talk_who: "Home", talk_line: "Tap a plushie to take care of them.",
       act_pet: "Pet", act_hug: "Hug", act_food: "Meal", act_bath: "Bath", act_dress: "Dress up", act_chat: "Chat", act_rename: "Name",
-      tool_wall: "Wallpaper", tool_sound: "Sound settings", tool_photo: "Take a photo",
+      tool_wall: "Wallpaper", tool_sound: "Sound settings", tool_photo: "Take a photo", tool_crane: "UFO Catcher",
       adopt_h: "Welcome", adopt_lead: "You can welcome as many as you like. Tap one you like and give them a name.",
       sp_h: "Special friends", sp_lead: "Three very special ones. Will they become the stars of the house?",
       zukan_h: "Plushie Collection", zukan_lead: "Everyone you welcome is recorded here.",
@@ -1185,6 +1204,7 @@
       g.innerHTML = state.album.map(function (a, i) {
         return '<figure><img src="' + a.img + '" alt="' + L("ぬいぐるみたちの写真") + '" />' +
           "<figcaption><span>" + a.date + '</span><span><a href="#" data-save="' + i + '">' + L("保存") + '</a>' +
+          ' <a href="#" data-share="' + i + '">' + L("Xでシェア") + '</a>' +
           ' <a href="#" data-del="' + i + '" style="color:var(--tan)">' + L("削除") + '</a></span></figcaption></figure>';
       }).join("");
       $("albumEmpty").style.display = state.album.length ? "none" : "";
@@ -1200,6 +1220,12 @@
           e.preventDefault();
           var item = state.album[Number(b.dataset.save)];
           if (item) saveImageFile(item.img, "nuigurumi-photo-" + (Number(b.dataset.save) + 1) + ".jpg");
+        });
+      });
+      g.querySelectorAll("[data-share]").forEach(function (b) {
+        b.addEventListener("click", function (e) {
+          e.preventDefault();
+          sharePhoto(null);
         });
       });
     }
@@ -1221,6 +1247,12 @@
       var a = document.createElement("a");
       a.href = dataUrl; a.download = filename;
       document.body.appendChild(a); a.click(); a.remove();
+    }
+    function sharePhoto(name) {
+      var text = name ? L("「{n}」と記念写真を撮ったよ！").replace("{n}", name) : L("ぬいぐるみのおうちで記念写真を撮ったよ！");
+      text += LANG === "en" ? " #PlushieHome" : " #ぬいぐるみのおうち";
+      text += " https://blueskyasteroid-cmd.github.io/nuigurumi-house/";
+      window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text), "_blank", "noopener");
     }
     function loadImg(src) {
       return new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = rej; i.src = src; });
@@ -1295,15 +1327,114 @@
       state.album.unshift({ img: thumb.toDataURL("image/jpeg", 0.72), date: now.getFullYear() + "/" + (now.getMonth() + 1) + "/" + now.getDate() });
       if (state.album.length > 12) state.album.length = 12;
       save(); renderAlbum();
-      openModal('<h3>' + L("写真が撮れたよ") + '</h3><p>' + L("アルバムに保存したよ。ダウンロードもできるよ。") + '</p>' +
+      openModal('<h3>' + L("写真が撮れたよ") + '</h3><p>' + L("アルバムに保存したよ。") + '</p>' +
         '<img src="' + url + '" alt="撮れた写真" style="width:100%;border-radius:16px;border:2px solid var(--line)" />' +
         '<p style="font-size:.82rem;margin-top:10px">' + L("スマホでは「保存する」ボタンから共有メニューを開いて「画像を保存」が選べるよ。画像の長押しでも保存できるよ。") + '</p>' +
         '<div class="row" style="margin-top:14px"><button class="pill-btn ghost" id="mCancel">' + L("とじる") + '</button>' +
+        '<button class="pill-btn ghost" id="mShare">' + L("Xでシェア") + '</button>' +
         '<button class="pill-btn" id="mSave">' + L("保存する") + '</button></div>');
       $("mCancel").addEventListener("click", closeModal);
       $("mSave").addEventListener("click", function () { saveImageFile(url, "nuigurumi-photo.png"); });
+      $("mShare").addEventListener("click", function () { var p = sel(); sharePhoto(p ? p.name : null); });
       toast(L("写真をアルバムに保存したよ"));
     });
+
+    /* ================= UFO catcher ================= */
+    var UFO_SVG = '<svg width="86" height="66" viewBox="0 0 86 66" aria-hidden="true"><path d="M15 32a28 17 0 0 1 56 0z" fill="#F7B1C8" stroke="#E58CA9" stroke-width="2"/><rect x="5" y="30" width="76" height="13" rx="6.5" fill="#C7A58B"/><circle cx="22" cy="36.5" r="3.4" fill="#FFE9A8"/><circle cx="43" cy="36.5" r="3.4" fill="#BFE3FF"/><circle cx="64" cy="36.5" r="3.4" fill="#D8F3C5"/><path d="M43 43v6M43 49l-11 10M43 49v11M43 49l11 10" stroke="#896B60" stroke-width="4" stroke-linecap="round" fill="none"/></svg>';
+    var crane = { open: false, x: 50, busy: false, targets: [], timers: [] };
+    function craneLater(fn, ms) { crane.timers.push(setTimeout(fn, ms)); }
+    function craneSay(t) { var m = $("craneMsg"); if (m) m.textContent = t; }
+    function craneSetX() { var u = $("craneUnit"); if (u) u.style.left = crane.x + "%"; }
+    function craneMove(d) { if (crane.busy) return; crane.x = Math.max(6, Math.min(94, crane.x + d)); craneSetX(); }
+    function craneRender() {
+      $("craneTargets").innerHTML = crane.targets.map(function (t, i) {
+        return '<img class="craneTarget" data-ti="' + i + '" src="assets/plush/' + t.sp.file + '" alt="' + spName(t.sp) + '" style="left:' + t.x + '%;bottom:' + (6 + (i % 3) * 5) + 'px" />';
+      }).join("");
+    }
+    function craneSetup() {
+      var sps = SPECIES.slice();
+      for (var i = sps.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = sps[i]; sps[i] = sps[j]; sps[j] = t; }
+      var pos = [12, 29, 46, 63, 82];
+      crane.targets = sps.slice(0, 5).map(function (sp, i) { return { sp: sp, x: pos[i] }; });
+      craneRender();
+    }
+    function openCrane() {
+      openModal('<h3>' + L("UFOキャッチャー") + '</h3>' +
+        '<p>' + L("クレーンを動かして、ぬいぐるみをねらって「つかむ！」を押してね。つかめた子はおうちに来てくれるよ。もういる子がつかめたら、その子のなかよしがアップするよ。何回でもあそべるよ。") + '</p>' +
+        '<div id="craneBox"><div id="craneRail"></div>' +
+        '<div id="craneUnit">' + UFO_SVG + '<img id="cranePrize" alt="" hidden /></div>' +
+        '<div id="craneTargets"></div><div id="craneMsg"></div></div>' +
+        '<div class="row" style="margin-top:12px"><button class="pill-btn ghost" id="craneLeft" aria-label="left">←</button>' +
+        '<button class="pill-btn" id="craneGrab">' + L("つかむ！") + '</button>' +
+        '<button class="pill-btn ghost" id="craneRight" aria-label="right">→</button></div>' +
+        '<div class="row"><button class="pill-btn ghost" id="mCancel">' + L("とじる") + '</button></div>');
+      crane.open = true; crane.busy = false; crane.x = 50; crane.timers = [];
+      craneSetup(); craneSetX(); craneSay(L("クレーンを動かしてねらってね"));
+      $("mCancel").addEventListener("click", function () { crane.open = false; crane.timers.forEach(clearTimeout); closeModal(); });
+      $("craneLeft").addEventListener("click", function () { craneMove(-9); });
+      $("craneRight").addEventListener("click", function () { craneMove(9); });
+      $("craneGrab").addEventListener("click", craneGrab);
+      $("craneBox").addEventListener("click", function (e) {
+        if (crane.busy) return;
+        var box = $("craneBox"); if (!box) return;
+        var r = box.getBoundingClientRect();
+        crane.x = Math.max(6, Math.min(94, (e.clientX - r.left) / r.width * 100));
+        craneSetX();
+      });
+    }
+    function craneGrab() {
+      if (crane.busy || !crane.open) return;
+      crane.busy = true;
+      var unit = $("craneUnit"); if (!unit) { crane.busy = false; return; }
+      unit.style.top = "192px";
+      craneLater(function () {
+        if (!crane.open) return;
+        var best = -1, bd = 1e9;
+        crane.targets.forEach(function (t, i) { var d = Math.abs(t.x - crane.x); if (d < bd) { bd = d; best = i; } });
+        if (best >= 0 && bd <= 9) {
+          var t = crane.targets[best];
+          crane.targets.splice(best, 1); craneRender();
+          var prize = $("cranePrize"); prize.src = "assets/plush/" + t.sp.file; prize.hidden = false;
+          unit.style.top = "6px";
+          craneLater(function () {
+            if (!crane.open) return;
+            unit.style.left = "10%";
+            craneLater(function () {
+              if (!crane.open) return;
+              prize.style.transition = "transform .5s ease, opacity .5s ease";
+              prize.style.transform = "translateY(120px)"; prize.style.opacity = "0";
+              craneLater(function () {
+                if (!crane.open) return;
+                prize.hidden = true; prize.style.transition = ""; prize.style.transform = ""; prize.style.opacity = "";
+                crane.x = 50; craneSetX();
+                craneWin(t.sp);
+                crane.busy = false;
+                if (!crane.targets.length) craneSetup();
+              }, 550);
+            }, 450);
+          }, 900);
+        } else {
+          unit.style.top = "6px";
+          craneLater(function () { if (!crane.open) return; craneSay(L("おしい！ もういっかいねらってみよう")); playCue("chat"); crane.busy = false; }, 900);
+        }
+      }, 900);
+    }
+    function craneWin(sp) {
+      var mine = ownedOf(sp.id);
+      if (!mine.length) {
+        var np = { uid: "p" + (++uidSeq), sp: sp.id, name: spIdeas(sp)[0], acc: "none", hearts: 3, counts: {}, born: Date.now() };
+        state.plushies.push(np); selectedUid = np.uid; save();
+        renderRoom(); renderAdopt(); renderZukan();
+        craneSay(L("やったー！ {n} がおうちに来てくれたよ！").replace("{n}", np.name));
+        toast(np.name + L(" が おうちに来たよ！"));
+      } else {
+        var t = mine[Math.floor(Math.random() * mine.length)];
+        t.hearts += 3; save(); renderRoom(); renderZukan();
+        craneSay(L("やったー！ {n} のなかよしがアップしたよ！").replace("{n}", t.name));
+      }
+      playCue("hug");
+    }
+    $("craneBtn").addEventListener("click", openCrane);
 
     /* ================= init ================= */
     var prevVisit = state.lastVisit || 0;
