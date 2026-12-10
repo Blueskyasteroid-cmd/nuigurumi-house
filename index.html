@@ -479,17 +479,11 @@
     /* ================= data ================= */
     var SPECIES = [
       { id: "bear",     name: "くま",         file: "bear.png",     ideas: ["くまきち", "モカ", "ぷう"],       desc: "赤いリボンが自慢の、のんびりやさん。" },
-      { id: "bunny",    name: "うさぎ",       file: "bunny.png",    ideas: ["ゆき", "みみ", "らら"],           desc: "長いお耳で、やさしい声をよく聞いている。" },
-      { id: "cat",      name: "ねこ",         file: "cat.png",      ideas: ["むぎ", "そら", "ちび"],           desc: "鈴の音がリンと鳴る、甘えんぼう。" },
       { id: "opossum",  name: "オポッサム",   file: "opossum.png",  ideas: ["ポム", "まる", "くるり"],         desc: "くるんと巻いたしっぽがチャームポイント。" },
-      { id: "seal",     name: "あざらし",     file: "seal.png",     ideas: ["しろ", "まめ", "ぽて"],           desc: "まんまる白い体。ころんと転がるのが好き。" },
       { id: "axolotl",  name: "ウーパールーパー", file: "axolotl.png", ideas: ["うぱ", "ぴんく", "もも"],      desc: "ふわふわの外鰓が自慢。いつもにっこり。" },
-      { id: "dog",      name: "いぬ",         file: "dog.png",      ideas: ["ぽち", "まる", "こむぎ"],         desc: "青いバンダナの、元気いっぱいな子。" },
       { id: "elephant", name: "ぞう",         file: "elephant.png", ideas: ["はな", "そら", "ぱお"],           desc: "大きなお耳で、みんなの話を聞いてくれる。" },
       { id: "fox",      name: "きつね",       file: "fox.png",      ideas: ["こん", "あき", "つね"],           desc: "ふさふさしっぽの、ちょっと照れ屋さん。" },
       { id: "frog",     name: "かえる",       file: "frog.png",     ideas: ["けろ", "あめ", "ぴょん"],         desc: "雨の日が大好き。歌もうたっちゃう。" },
-      { id: "owl",      name: "ふくろう",     file: "owl.png",      ideas: ["ほほ", "よる", "みんと"],         desc: "夜ふかし上手。星を見るのが好き。" },
-      { id: "panda",    name: "パンダ",       file: "panda.png",    ideas: ["ぱん", "たけ", "まる"],           desc: "笹を抱えて、ゆったりマイペース。" },
       { id: "penguin",  name: "ペンギン",     file: "penguin.png",  ideas: ["ぺん", "ゆき", "とと"],           desc: "よちよち歩きが、みんなを笑顔にする。" },
       { id: "hamster",  name: "ハムスター",   file: "hamster.png",  ideas: ["はむ", "ひま", "まる"],           desc: "ほっぺいっぱいに、幸せを詰めこむ子。" },
       { id: "sp-knit",  name: "黒ニット帽の子", file: "sp-knit.png", special: true, ideas: ["くろ", "レン", "ノア"], desc: "ニット帽とレザージャケット。十字架ピアスが光る、クールな子。" },
@@ -616,6 +610,7 @@
       var raw = localStorage.getItem(KEY);
       if (raw) { var parsed = JSON.parse(raw); if (parsed && parsed.plushies) { state = parsed; hadSave = true; } }
     } catch (e) { /* storage unavailable: play without saving */ }
+    state.plushies = state.plushies.filter(function (p) { for (var i = 0; i < SPECIES.length; i++) if (SPECIES[i].id === p.sp) return true; return false; });
     var selectedUid = state.plushies.length ? state.plushies[0].uid : null;
     var sleepingUid = null;
     var uidSeq = Date.now();
