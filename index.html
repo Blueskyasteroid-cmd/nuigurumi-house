@@ -430,6 +430,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="#C7A58B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></svg>
             <span data-i18n="act_rename">なまえ</span>
           </button>
+          <button class="act" data-act="shelf">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#C7A58B" stroke-width="2" stroke-linecap="round"><path d="M4 10.5h16M4 18h16"/><path d="M7 10.5v-3A1.5 1.5 0 0 1 8.5 6h7A1.5 1.5 0 0 1 17 7.5v3"/><path d="M7 18v2M17 18v2"/></svg>
+            <span data-i18n="act_shelf">たなにもどす</span>
+          </button>
         </div>
 
         <div class="room-tools">
@@ -519,6 +523,10 @@
       "おしい！ もういっかいねらってみよう": "So close! Let's aim once more",
       "やったー！ {n} がおうちに来てくれたよ！": "Yay! {n} came to your home!",
       "やったー！ {n} のなかよしがアップしたよ！": "Yay! {n}'s friendship went up!",
+      " を たなにもどす？": " back to the shelf?",
+      "たなにもどすと、この子はおへやからいなくなるよ。おせわの記録も消えてしまうけれど、「おむかえ」から また呼ぶことができるよ。": "If you put them back on the shelf, they will leave the room and their care record will be erased. You can always welcome them again from Welcome.",
+      "たなにもどす": "Put back on shelf",
+      " は たなに帰っていったよ。また会えるよ。": " went back to the shelf. You can meet again anytime.",
       "スマホでは「保存する」ボタンから共有メニューを開いて「画像を保存」が選べるよ。画像の長押しでも保存できるよ。": "On a phone, tap Save photo and choose \u201cSave Image\u201d from the share menu. You can also long-press the image to save it.",
       "スペシャル": "Special", "おむかえする": "Welcome",
       "おへやで あそぶ": "Play in the room",
@@ -634,7 +642,7 @@
       empty_room: "The room is still empty.<br />Welcome your first friend from \u201cWelcome\u201d.",
       goto_adopt: "Go welcome",
       talk_who: "Home", talk_line: "Tap a plushie to take care of them.",
-      act_pet: "Pet", act_hug: "Hug", act_food: "Meal", act_bath: "Bath", act_dress: "Dress up", act_chat: "Chat", act_rename: "Name",
+      act_pet: "Pet", act_hug: "Hug", act_food: "Meal", act_bath: "Bath", act_dress: "Dress up", act_chat: "Chat", act_rename: "Name", act_shelf: "To shelf",
       tool_wall: "Wallpaper", tool_sound: "Sound settings", tool_photo: "Take a photo", tool_crane: "UFO Catcher",
       adopt_h: "Welcome", adopt_lead: "You can welcome as many as you like. Tap one you like and give them a name.",
       sp_h: "Special friends", sp_lead: "Three very special ones. Will they become the stars of the house?",
@@ -1016,6 +1024,8 @@
         openNameModal(null, p);
       } else if (kind === "sleep") {
         toggleSleep(p);
+      } else if (kind === "shelf") {
+        openShelfModal(p);
       }
     }
     function toggleSleep(p) {
@@ -1150,6 +1160,28 @@
         }
       });
       setTimeout(function () { var i = $("nameInput"); if (i) i.focus(); }, 60);
+    }
+
+    function openShelfModal(p) {
+      var sp = spById(p.sp);
+      openModal('<img class="hero" src="assets/plush/' + sp.file + '" alt="" />' +
+        "<h3>" + escapeHtml(p.name) + L(" を たなにもどす？") + "</h3>" +
+        "<p>" + L("たなにもどすと、この子はおへやからいなくなるよ。おせわの記録も消えてしまうけれど、「おむかえ」から また呼ぶことができるよ。") + "</p>" +
+        '<div class="row"><button class="pill-btn ghost" id="mCancel">' + L("やめる") + '</button>' +
+        '<button class="pill-btn" id="mOk">' + L("たなにもどす") + "</button></div>");
+      $("mCancel").addEventListener("click", closeModal);
+      $("mOk").addEventListener("click", function () {
+        var nm = p.name;
+        state.plushies = state.plushies.filter(function (x) { return x.uid !== p.uid; });
+        if (sleepingUid === p.uid) sleepingUid = null;
+        if (selectedUid === p.uid) selectedUid = state.plushies.length ? state.plushies[0].uid : null;
+        save(); closeModal();
+        renderRoom(); renderAdopt(); renderZukan();
+        $("totalHearts").innerHTML = HEART_SVG + L(" みんなのなかよし ") + totalHeartsCalc();
+        toast(nm + L(" は たなに帰っていったよ。また会えるよ。"));
+        var np = sel();
+        if (np) say(np, L("ここが みんなのおへや。タップで選んで、おせわしてね。"));
+      });
     }
 
     /* ================= adopt / zukan / album ================= */
